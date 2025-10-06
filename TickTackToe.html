@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic-Tac-Toe Animated</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: #f0f0f0;
+        margin: 0;
+    }
+    nav {
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        background: #333;
+        padding: 10px;
+        margin-bottom: 20px;
+    }
+    nav button, nav select {
+        padding: 8px 12px;
+        font-size: 1rem;
+        cursor: pointer;
+        border: none;
+        border-radius: 4px;
+    }
+    nav button { background: #555; color: #fff; }
+    nav button:hover { background: #777; }
+    nav select { background: #fff; color: #333; }
+    #board {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        grid-gap: 5px;
+    }
+    .cell {
+        width: 100px;
+        height: 100px;
+        background: #fff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 3rem;
+        cursor: pointer;
+        border: 2px solid #333;
+        transition: background 0.3s, transform 0.2s;
+    }
+    .cell:hover { background: #e0e0e0; }
+    .win-anim {
+        animation: flash 0.5s ease-in-out 3;
+    }
+    @keyframes flash {
+        0%, 100% { background-color: #fffa00; transform: scale(1); }
+        50% { background-color: #ff0; transform: scale(1.2); }
+    }
+</style>
+</head>
+<body>
+
+<nav>
+    <button onclick="newGame()">New Game</button>
+    <select id="mode" onchange="changeMode(this.value)">
+        <option value="single" selected>Single Player</option>
+        <option value="two">Two Players</option>
+    </select>
+    <select id="difficulty" onchange="setDifficulty(this.value)">
+        <option value="easy">Easy</option>
+        <option value="medium" selected>Medium</option>
+        <option value="hard">Hard</option>
+    </select>
+    <button onclick="exitGame()">Exit</button>
+</nav>
+
+<div id="board">
+    <div class="cell" id="cell0" onclick="humanMove(0)"></div>
+    <div class="cell" id="cell1" onclick="humanMove(1)"></div>
+    <div class="cell" id="cell2" onclick="humanMove(2)"></div>
+    <div class="cell" id="cell3" onclick="humanMove(3)"></div>
+    <div class="cell" id="cell4" onclick="humanMove(4)"></div>
+    <div class="cell" id="cell5" onclick="humanMove(5)"></div>
+    <div class="cell" id="cell6" onclick="humanMove(6)"></div>
+    <div class="cell" id="cell7" onclick="humanMove(7)"></div>
+    <div class="cell" id="cell8" onclick="humanMove(8)"></div>
+</div>
+
+<script>
+let board = ['', '', '', '', '', '', '', '', ''];
+let human = 'X';
+let bot = 'O';
+let currentPlayer = 'X';
+let mode = 'single';
+let difficulty = 'medium';
+
+const winCombos = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+];
+
+// =======================
+// Navbar Functions
+// =======================
+function newGame(){
+    board = ['', '', '', '', '', '', '', '', ''];
+    currentPlayer = 'X';
+    renderBoard();
+}
+
+function changeMode(val){
+    mode = val;
+    document.getElementById('difficulty').style.display = mode==='single'?'inline-block':'none';
+    newGame();
+}
+
+function setDifficulty(val){ difficulty = val; }
+function exitGame() {
+    const link = document.createElement('a');
+    link.href = "http://krisspolanski.com";
+    link.target = "_self";
+    document.body.appendChild(link);
+    link.click();
+}
+// =======================
+// Game Logic
+// =======================
+function checkWinner(b){
+    for(let combo of winCombos){
+        const [a,b1,c]=combo;
+        if(b[a] && b[a]===b[b1] && b[a]===b[c]) return {player: b[a], combo: combo};
+    }
+    if(b.every(cell=>cell!=='')) return {player:'tie'};
+    return null;
+}
+
+// =======================
+// Bot Moves
+// =======================
+function easyBotMove(){
+    let empty = board.map((v,i)=>v===''?i:null).filter(v=>v!==null);
+    let choice = empty[Math.floor(Math.random()*empty.length)];
+    board[choice]=bot;
+}
+
+function mediumBotMove(){
+    for(let i=0;i<9;i++){ 
+        if(board[i]===''){ 
+            board[i]=bot;
+            if(checkWinner(board)?.player===bot) return; 
+            board[i]=''; 
+        } 
+    }
+    for(let i=0;i<9;i++){ 
+        if(board[i]===''){ 
+            board[i]=human;
+            if(checkWinner(board)?.player===human){ board[i]=bot; return; } 
+            board[i]=''; 
+        } 
+    }
+    easyBotMove();
+}
+
+function hardBotMove(){
+    let best=-Infinity,move;
+    for(let i=0;i<9;i++){
+        if(board[i]===''){
+            board[i]=bot;
+            let score=minimax(board,0,false);
+            board[i]='';
+            if(score>best){best=score;move=i;}
+        }
+    }
+    board[move]=bot;
+}
+
+function minimax(b,d,isMax){
+    let result = checkWinner(b);
+    if(result!==null){
+        if(result.player===bot) return 10-d; 
+        else if(result.player===human) return d-10; 
+        else return 0;
+    }
+    if(isMax){
+        let best=-Infinity; 
+        for(let i=0;i<9;i++){
+            if(b[i]===''){
+                b[i]=bot;
+                best=Math.max(minimax(b,d+1,false),best);
+                b[i]='';
+            }
+        } 
+        return best;
+    } else {
+        let best=Infinity; 
+        for(let i=0;i<9;i++){
+            if(b[i]===''){
+                b[i]=human;
+                best=Math.min(minimax(b,d+1,true),best);
+                b[i]='';
+            }
+        } 
+        return best;
+    }
+}
+
+function botMove(){
+    if(difficulty==='easy') easyBotMove();
+    else if(difficulty==='medium') mediumBotMove();
+    else if(difficulty==='hard') hardBotMove();
+    renderBoard();
+    let winner = checkWinner(board);
+    if(winner) endGame(winner);
+}
+
+// =======================
+// Player Moves
+// =======================
+function humanMove(index){
+    if(board[index]!=='' || checkWinner(board)) return;
+
+    board[index]=currentPlayer;
+    renderBoard();
+
+    let winner = checkWinner(board);
+    if(winner){ endGame(winner); return; }
+
+    if(mode==='single'){
+        currentPlayer = bot;
+        setTimeout(()=>{
+            botMove();
+            currentPlayer = human;
+        },400);
+    } else {
+        // Toggle turns between X and O
+        currentPlayer = (currentPlayer === 'X') ? 'O' : 'X';
+    }
+}
+
+// =======================
+// Render Board + Animation
+// =======================
+function renderBoard(){
+    board.forEach((cell,idx)=>{
+        const elem = document.getElementById('cell'+idx);
+        elem.innerText = cell;
+        elem.classList.remove('win-anim');
+    });
+}
+
+// =======================
+// End Game + Flash Winning Line
+// =======================
+function endGame(result){
+    if(result.player==='tie'){ 
+        alert("It's a tie!"); 
+        newGame(); 
+        return; 
+    }
+
+    // Flash winning cells
+    result.combo.forEach(idx=>{
+        const cell = document.getElementById('cell'+idx);
+        cell.classList.add('win-anim');
+    });
+
+    setTimeout(()=>{ 
+        alert(result.player+" wins!"); 
+        newGame(); 
+    }, 600);
+}
+
+// Initialize difficulty selector visibility
+document.getElementById('difficulty').style.display = 'inline-block';
+</script>
+
+
+</body>
+</html>
